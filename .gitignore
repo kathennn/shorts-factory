@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.*
+!.env.example
+output/*
+!output/.gitkeep
+queue/*
+!queue/.gitkeep
+*.mp4
+*.wav
+*.mp3
+*.m4a
+*.log

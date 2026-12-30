@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "shorts-factory"
+version = "0.1.0"
+description = "Generador autónomo de YouTube Shorts en español: guion, visuales, voz, audio y subtítulos."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "edge-tts>=7.0.0",
+  "numpy>=1.24.0",
+  "Pillow>=10.0.0",
+  "openai>=1.40.0",
+]
+
+[project.scripts]
+shorts-factory = "shorts_factory.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]

@@ -1,0 +1,27 @@
+{
+  "title": "La última luz del valle",
+  "idea": "Un faro se enciende en una costa donde el mar desapareció.",
+  "topic": "microficción de misterio",
+  "style": "cinematográfico, vertical, alto contraste",
+  "voice": "es-ES-ElviraNeural",
+  "scenes": [
+    {
+      "narration": "Cada noche, el faro iluminaba una costa sin mar.",
+      "visual_prompt": "lone lighthouse on a dry cliff under a starry sky, dramatic beam, cinematic dark blue palette",
+      "duration_sec": 5
+    },
+    {
+      "narration": "El pueblo decía que su guardián estaba loco. Él solo repetía: esta noche vuelve.",
+      "visual_prompt": "old lighthouse keeper watching an empty horizon from a weathered window, lonely warm light",
+      "duration_sec": 5
+    },
+    {
+      "narration": "Entonces, una luz apareció en la niebla. Y el farero sonrió: era su casa.",
+      "visual_prompt": "warm glowing cottage appearing through coastal mist, emotional cinematic ending, teal and amber",
+      "duration_sec": 5
+    }
+  ],
+  "metadata": {
+    "fiction": true
+  }
+}
