@@ -19,6 +19,7 @@ struct Story {
     std::string topic = "microficción";
     std::string style = "cinematográfico, vertical, alto contraste";
     std::string voice = "es-ES-ElviraNeural";
+    std::string visual_mode = "3d";
     std::vector<Scene> scenes;
     Json metadata = Json::object();
 

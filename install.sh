@@ -11,6 +11,10 @@ for tool in cmake c++ ffmpeg ffprobe; do
     exit 1
   fi
 done
+if [[ -z "${DISPLAY:-}" ]] && ! command -v xvfb-run >/dev/null 2>&1; then
+  echo "En entornos sin pantalla, instala xvfb y xauth para ejecutar la prueba OpenGL." >&2
+  exit 1
+fi
 
 cmake -S "$ROOT" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_INSTALL_PREFIX="$PREFIX"
 cmake --build "$BUILD_DIR" --parallel

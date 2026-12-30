@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -38,6 +39,26 @@ std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
     if (!in) throw std::runtime_error("No se pudo leer el manifiesto: " + path.string());
     std::ostringstream content; content << in.rdbuf(); return content.str();
+}
+std::string shell_quote(const std::string& value) {
+    std::string out = "'";
+    for (char c : value) {
+        if (c == '\'') out += "'\\''";
+        else out.push_back(c);
+    }
+    out.push_back('\'');
+    return out;
+}
+int relaunch_headless(int argc, char** argv) {
+    const char* display = std::getenv("DISPLAY");
+    if (argc < 2 || (display && *display) || std::getenv("SHORTS_FACTORY_XVFB_ACTIVE")) return -1;
+    const std::string command = argv[1];
+    if (command == "--help" || command == "-h" || command == "--self-test" || command == "voices") return -1;
+    if (std::system("command -v xvfb-run >/dev/null 2>&1") != 0) return -1;
+    std::ostringstream wrapped;
+    wrapped << "env SHORTS_FACTORY_XVFB_ACTIVE=1 LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a";
+    for (int i=0; i<argc; ++i) wrapped << ' ' << shell_quote(argv[i]);
+    return std::system(wrapped.str().c_str()) == 0 ? 0 : 1;
 }
 void write_file(const fs::path& path, const std::string& content) {
     fs::create_directories(path.parent_path());
@@ -205,6 +226,8 @@ Options parse_args(int argc, char** argv) {
 
 int main(int argc, char** argv) {
     try {
+        const int headless_result = relaunch_headless(argc, argv);
+        if (headless_result >= 0) return headless_result;
         if (argc >= 2 && (std::string(argv[1]) == "--help" || std::string(argv[1]) == "-h")) { usage(); return 0; }
         if (argc >= 2 && std::string(argv[1]) == "--self-test") {
             const Json json = Json::parse("{\"mensaje\":\"hola\",\"numero\":15,\"ok\":true}");

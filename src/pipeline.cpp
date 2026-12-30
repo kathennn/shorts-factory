@@ -1,4 +1,5 @@
 #include "shorts_factory/engine.hpp"
+#include "shorts_factory/scene3d.hpp"
 
 #include <opencv2/imgcodecs.hpp>
 #include <opencv2/imgproc.hpp>
@@ -357,15 +358,19 @@ std::filesystem::path render_story(Story story, const fs::path& output_dir, cons
             const Scene& scene = story.scenes[i];
             std::ostringstream stem; stem << "scene_" << std::setw(2) << std::setfill('0') << i+1;
             const fs::path png = workdir / (stem.str() + ".png");
-            if (scene.image.empty()) generate_scene(scene.visual_prompt, png, seed + static_cast<std::uint32_t>(i));
-            else {
+            const fs::path video = workdir / (stem.str() + ".mp4");
+            if (scene.image.empty() && story.visual_mode == "3d") {
+                render_3d_segment(scene.visual_prompt, video, scene.duration_sec, seed + static_cast<std::uint32_t>(i));
+            } else {
+                if (scene.image.empty()) generate_scene(scene.visual_prompt, png, seed + static_cast<std::uint32_t>(i));
+                else {
                 fs::path src(scene.image);
                 if (src.is_relative()) src = (assets_root.empty() ? fs::current_path() : assets_root) / src;
                 if (!fs::exists(src)) throw std::runtime_error("No existe la imagen de escena: " + src.string());
                 fit_image(src, png);
+                }
+                render_motion(png, video, scene.duration_sec, i);
             }
-            const fs::path video = workdir / (stem.str() + ".mp4");
-            render_motion(png, video, scene.duration_sec, i);
             video_parts.push_back(video);
 
             const fs::path tts = workdir / (stem.str() + "_tts.mp3");

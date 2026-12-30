@@ -4,6 +4,7 @@
   "topic": "microficción de misterio",
   "style": "cinematográfico, vertical, alto contraste",
   "voice": "es-ES-ElviraNeural",
+  "visual_mode": "3d",
   "scenes": [
     {
       "narration": "Cada noche, el faro iluminaba una costa sin mar.",

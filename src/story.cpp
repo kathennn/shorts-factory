@@ -29,6 +29,7 @@ Story Story::from_json(const Json& value) {
     story.topic = str_field(value, "topic", story.topic);
     story.style = str_field(value, "style", story.style);
     story.voice = str_field(value, "voice", story.voice);
+    story.visual_mode = str_field(value, "visual_mode", story.visual_mode);
     if (const Json* metadata = value.find("metadata")) story.metadata = *metadata;
     const double fallback = 15.0 / static_cast<double>(rows->as_array().size());
     for (const Json& row : rows->as_array()) {
@@ -53,6 +54,7 @@ Json Story::to_json() const {
     output["topic"] = topic;
     output["style"] = style;
     output["voice"] = voice;
+    output["visual_mode"] = visual_mode;
     Json scenes_json = Json::array();
     for (const Scene& scene : scenes) {
         Json row = Json::object();
@@ -90,6 +92,7 @@ std::string Story::full_narration() const {
 
 void Story::validate_short() const {
     if (title.empty()) throw std::runtime_error("La historia necesita un título.");
+    if (visual_mode != "3d" && visual_mode != "2d") throw std::runtime_error("visual_mode debe ser '3d' o '2d'.");
     if (scenes.empty() || scenes.size() > 5) throw std::runtime_error("Se requiere entre una y cinco escenas.");
     std::size_t words = 0;
     bool inside = false;
