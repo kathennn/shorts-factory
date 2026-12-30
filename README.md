@@ -1,92 +1,84 @@
-# Shorts Factory
+# Shorts Factory (C++20)
 
-**Shorts Factory** convierte una idea en un MP4 vertical de 15 segundos: guion breve, imágenes/escenas ilustradas, animación 2.5D, voz española, música y efectos originales, subtítulos dinámicos y exportación lista para YouTube Shorts.
+Shorts Factory es un núcleo y una CLI **C++20** para producir YouTube Shorts verticales de 15 segundos. Orquesta ideas y guiones, crea ilustraciones procedurales con OpenCV o acepta imágenes de un agente, anima con cámara 2.5D, genera voz española gratuita con Edge TTS, mezcla voz con música/efectos originales, quema subtítulos karaoke y exporta MP4 H.264/AAC.
 
-## Instalación rápida
+## Instalación
 
-Requisitos: Python 3.10+, FFmpeg con `ffprobe` y el filtro `ass`/libass. La voz se genera con Edge TTS gratuito y necesita conexión a Internet.
+Requisitos: GCC/Clang con C++20, CMake 3.24+, OpenCV 4.6+, FFmpeg/ffprobe con libass, y `edge-tts` para narración. En Ubuntu/Debian, las dependencias nativas habituales son:
+
+```bash
+sudo apt install build-essential cmake pkg-config libopencv-dev ffmpeg
+```
+
+Instala el ejecutable `edge-tts` siguiendo su distribución gratuita; por ejemplo, con `pipx install edge-tts`. La aplicación y la CLI de este repositorio son C++; no hay módulos Python del proyecto.
 
 ```bash
 git clone https://github.com/kathennn/shorts-factory.git
 cd shorts-factory
 ./install.sh
-source .venv/bin/activate
 ```
 
-`install.sh` crea `.venv`, instala el paquete y deja disponible el comando `shorts-factory`. Si prefieres instalarlo a mano:
+El instalador compila con CMake, ejecuta pruebas y deja el binario en `~/.local/bin/shorts-factory`. Si esa carpeta no está en `PATH`, añade `export PATH="$HOME/.local/bin:$PATH"` al shell. También puedes compilar manualmente:
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install .
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+ctest --test-dir build --output-on-failure
+./build/shorts-factory --help
 ```
 
-## Crear Shorts automáticamente
+## Crear vídeos
 
 ```bash
 shorts-factory generate --count 3 --topic "misterios cotidianos" --output output
 ```
 
-Con `OPENAI_API_KEY` configurada, usa un endpoint compatible con OpenAI para crear ideas, guiones y prompts de escena. Se puede elegir modelo con `SHORTS_LLM_MODEL` y endpoint con `OPENAI_BASE_URL` (o `OPENAI_API_BASE`). Sin credenciales, usa ideas de microficción incluidas para que el flujo siga funcionando.
+Con `OPENAI_API_KEY`, el comando usa un endpoint compatible con OpenAI para crear idea, guion y prompts de escenas. Configura el endpoint con `OPENAI_BASE_URL` (o `OPENAI_API_BASE`) y el modelo con `SHORTS_LLM_MODEL`. Sin credenciales o si el endpoint falla, usa plantillas locales de microficción para conservar el flujo.
 
-La salida incluye `*.mp4`, `*.json` (manifiesto del guion) y `*.ass` (subtítulos). El MP4 sale en 1080×1920, 30 fps, H.264/AAC, con duración objetivo de 15 segundos. Los fondos se generan localmente a partir de prompts, y el movimiento Ken Burns crea el efecto 2.5D.
+La salida trae `*.mp4`, `*.json` (guion/manifiesto) y `*.ass` (subtítulos editables). El MP4 objetivo es 1080×1920, 30 fps, 15 s, H.264/AAC.
 
-## Voces españolas gratuitas
+## Renderizar un manifiesto con imágenes de Cue
+
+Un agente puede preparar idea, guion y prompts; generar una imagen por escena con su proveedor visual; guardar las imágenes en una carpeta `assets/` junto al manifiesto y completar `scenes[].image`. El renderizador encuadra esas imágenes, añade movimiento de cámara y produce el Short.
+
+```bash
+shorts-factory render examples/starter.json --output output
+```
+
+El manifiesto debe seguir [`examples/starter.json`](examples/starter.json). Las rutas de `image` pueden ser relativas al manifiesto. Si se omite `image`, OpenCV construye una ilustración procedural a partir de `visual_prompt`.
+
+## Lotes desatendidos
+
+Renderiza todos los JSON de una carpeta una vez:
+
+```bash
+shorts-factory batch queue --output output
+```
+
+Mantén una cola vigilada y deja que procese cada manifiesto automáticamente:
+
+```bash
+shorts-factory worker --queue queue --output output --poll-seconds 30
+```
+
+`--once` hace una pasada y termina. Los manifiestos correctos se mueven a `queue/processed/`; los que fallan van a `queue/failed/` con un archivo `.error.txt`. Para evitar leer un JSON mientras un agente aún lo escribe, crea primero un archivo temporal y renómbralo a `.json` al completarlo.
+
+## Voz
+
+Voz predeterminada: `es-ES-ElviraNeural`. Otras voces gratuitas de Edge TTS:
 
 ```bash
 shorts-factory voices
 shorts-factory generate --voice es-ES-AlvaroNeural
 ```
 
-Voz predeterminada: `es-ES-ElviraNeural`. Otras opciones incluyen `es-ES-AlvaroNeural`, `es-ES-DaliaNeural`, `es-MX-DaliaNeural` y `es-MX-JorgeNeural`. Edge TTS necesita Internet; no se requiere una clave de pago.
+También se listan `es-ES-DaliaNeural`, `es-MX-DaliaNeural` y `es-MX-JorgeNeural`. Necesita Internet; el adaptador de voz es un ejecutable externo, no código Python incluido en el proyecto.
 
-## Imágenes generadas por Cue u otro agente
+## Estado del prototipo
 
-Un agente puede generar una imagen vertical por escena, guardarla junto al manifiesto y poner la ruta en `image`. El renderizador encuadra la imagen, aplica movimiento de cámara y sincroniza el resto del vídeo.
+- **Nativo y probado:** CLI/validación JSON en C++20, CMake, render con FFmpeg, voz Edge TTS, mezcla de audio, subtítulos karaoke y procesamiento de cola.
+- **Imágenes/animación:** el modo local crea ilustraciones 2D procedurales y movimiento de cámara 2.5D; el modo de imágenes usa archivos que proporcione un agente como Cue. La generación de escenas 3D reales con OpenGL/GLFW/GLM aún es un prototipo pendiente.
+- **Idea “viral”:** la calidad generativa depende del endpoint LLM configurado; el fallback local usa plantillas y no mide ni garantiza viralidad.
+- **Música y efectos:** se sintetiza una cama musical original con transiciones suaves; todavía no hay biblioteca avanzada ni controles de diseño sonoro por escena.
 
-```json
-{
-  "title": "La señal en la niebla",
-  "idea": "Una luz aparece donde no debería haber nadie.",
-  "voice": "es-ES-ElviraNeural",
-  "scenes": [
-    {"narration": "A medianoche, una señal cruzó el valle.", "visual_prompt": "misty mountain valley, one glowing light", "duration_sec": 5, "image": "assets/scene_01.png"},
-    {"narration": "El pueblo estaba vacío desde hacía décadas.", "visual_prompt": "empty village under fog", "duration_sec": 5, "image": "assets/scene_02.png"},
-    {"narration": "Pero alguien respondió desde la última ventana.", "visual_prompt": "warm window in an abandoned village", "duration_sec": 5, "image": "assets/scene_03.png"}
-  ]
-}
-```
-
-Si se omite `image`, el proyecto crea una escena ilustrada local a partir de `visual_prompt`. Para usar imágenes externas o de Cue, conserva las rutas relativas al manifiesto.
-
-## Lotes sin intervención
-
-Renderizar una carpeta de manifiestos una sola vez:
-
-```bash
-shorts-factory batch queue --output output
-```
-
-Vigilar la carpeta `queue/` y procesar automáticamente cada archivo `.json` que aparezca:
-
-```bash
-shorts-factory worker --queue queue --output output --poll-seconds 30
-```
-
-Para una ejecución puntual, añade `--once`. Los archivos completados pasan a `queue/processed/`; los fallidos, a `queue/failed/` con un `.error.txt`. El worker no necesita aprobación por cada vídeo.
-
-Manifiesto de ejemplo: [`examples/starter.json`](examples/starter.json).
-
-## Comandos
-
-- `shorts-factory generate` — idea, guion y MP4.
-- `shorts-factory render MANIFEST.json` — renderiza un manifiesto existente.
-- `shorts-factory batch PATH` — procesa un archivo o todos los JSON de una carpeta.
-- `shorts-factory worker` — trabajador de cola continuo.
-- `shorts-factory voices` — lista voces disponibles.
-
-Ayuda: `shorts-factory --help` o `shorts-factory render --help`.
-
-## Calidad y alcance
-
-La duración está fijada en 15 segundos; el guion recomienda un máximo de 48 palabras. Las imágenes incluidas por defecto son ilustraciones procedurales y se animan con paneo/zoom. El renderizador también acepta imágenes creadas por un agente; no necesita acceso a una cuenta de YouTube y solo produce archivos locales.
+Shorts Factory exporta el archivo local. No inicia sesión ni publica en YouTube.

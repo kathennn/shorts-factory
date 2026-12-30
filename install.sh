@@ -2,22 +2,27 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-PYTHON_BIN="${PYTHON_BIN:-python3}"
+PREFIX="${PREFIX:-$HOME/.local}"
+BUILD_DIR="${BUILD_DIR:-$ROOT/build}"
 
-if ! command -v "$PYTHON_BIN" >/dev/null 2>&1; then
-  echo "No se encontró $PYTHON_BIN. Instala Python 3.10 o posterior." >&2
-  exit 1
-fi
-if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
-  echo "Falta FFmpeg/ffprobe. Instálalos con el gestor de paquetes del sistema (por ejemplo: sudo apt install ffmpeg)." >&2
-  exit 1
-fi
+for tool in cmake c++ ffmpeg ffprobe; do
+  if ! command -v "$tool" >/dev/null 2>&1; then
+    echo "Falta la herramienta requerida: $tool" >&2
+    exit 1
+  fi
+done
 
-"$PYTHON_BIN" -m venv "$ROOT/.venv"
-"$ROOT/.venv/bin/python" -m pip install --upgrade pip
-"$ROOT/.venv/bin/python" -m pip install "$ROOT"
-"$ROOT/.venv/bin/shorts-factory" --help
+cmake -S "$ROOT" -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON -DCMAKE_INSTALL_PREFIX="$PREFIX"
+cmake --build "$BUILD_DIR" --parallel
+ctest --test-dir "$BUILD_DIR" --output-on-failure
+cmake --install "$BUILD_DIR"
+
+if ! command -v edge-tts >/dev/null 2>&1; then
+  echo "Aviso: falta edge-tts. Instala el ejecutable gratuito para habilitar narración en español." >&2
+fi
 
 echo
-echo "Instalación terminada. Activa el entorno con: source .venv/bin/activate"
-echo "Comprueba voces: shorts-factory voices"
+echo "Instalación terminada: $PREFIX/bin/shorts-factory"
+if [[ ":$PATH:" != *":$PREFIX/bin:"* ]]; then
+  echo "Añade al PATH: export PATH=\"$PREFIX/bin:\$PATH\""
+fi
